@@ -92,6 +92,7 @@ select.has{color:#edf2f8}
 .actions{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
 .act{background:#2c343f;border:1px solid #3d4756;color:#edf2f8;border-radius:999px;padding:14px 30px;font-size:17px;font-weight:600;cursor:pointer;font-family:inherit;text-decoration:none;display:inline-block}
 .act.wa{background:#2f9e63;color:#fff;border-color:#2f9e63}
+.act.wa.disabled{background:#2c343f;color:#7d8a99;border-color:#3d4756;cursor:not-allowed;opacity:.65}
 .act.pitch{border-color:#4da3ff;color:#4da3ff;background:transparent}
 .act.del{margin-left:auto;border-color:#7a2e2e;color:#e08a8a;background:transparent}
 .empty{color:#a7b4c4;font-size:18px;padding:30px 0}
@@ -267,6 +268,9 @@ body.locked .wrap,body.locked #topBtn{visibility:hidden}
   <label class="fopt"><input type="checkbox" class="fcheck" value="Declined"><span class="flab">Declined</span><span class="fcount" data-fcount="Declined">(0)</span></label>
   <label class="fopt"><input type="checkbox" class="fcheck" value="Not available"><span class="flab">Not available</span><span class="fcount" data-fcount="Not available">(0)</span></label>
   <label class="fopt"><input type="checkbox" class="fcheck" value="Pending"><span class="flab">Pending</span><span class="fcount" data-fcount="Pending">(0)</span></label>
+  <label class="fopt"><input type="checkbox" class="fcheck" value="WhatsApp number"><span class="flab">WhatsApp number</span><span class="fcount" data-fcount="WhatsApp number">(0)</span></label>
+  <label class="fopt"><input type="checkbox" class="fcheck" value="Landline"><span class="flab">Landline</span><span class="fcount" data-fcount="Landline">(0)</span></label>
+  <label class="fopt"><input type="checkbox" class="fcheck" value="Has email"><span class="flab">Has email</span><span class="fcount" data-fcount="Has email">(0)</span></label>
  <div class="fdivider"></div>
  <button id="clearFiltersBtn" type="button">Clear all filters</button>
 </section></div>
@@ -474,14 +478,23 @@ function counters(){
 function linkify(v){
   return esc(v).replace(/(https?:\/\/[^\s]+)/g,'<a href="$1" target="_blank" rel="noopener">$1</a>');
 }
-function filterMatch(label,s){
+function waDigits(r){
+  const confirmed=(r["WhatsApp"]||"").replace(/[^0-9]/g,"");
+  if(confirmed) return confirmed;
+  const d=(r["Phone"]||"").replace(/[^0-9]/g,"");
+  return (d.startsWith("447")||d.startsWith("3538")||d.startsWith("3505")) ? d : "";
+}
+function filterMatch(label,s,r){
+  if(label==="WhatsApp number") return !!waDigits(r||{});
+  if(label==="Landline") return !waDigits(r||{});
+  if(label==="Has email") return !!String((r||{})["Email"]||"").trim();
   if(["Not contacted","Contacted","Site built","Booked"].includes(label)) return pillText(s)===label;
   return (s.outcome||"")===label;
 }
 function updateFilterCounts(){
   const a=active();
   document.querySelectorAll("[data-fcount]").forEach(el=>{
-    const n=a.filter(r=>filterMatch(el.dataset.fcount, st(r["Business name"]))).length;
+    const n=a.filter(r=>filterMatch(el.dataset.fcount, st(r["Business name"]), r)).length;
     el.textContent="("+n+")";
   });
 }
@@ -491,10 +504,16 @@ function render(){
         w=$("fWeb").value.trim().toLowerCase(), b=$("fBiz").value.trim().toLowerCase(),
         q=t, qd=q.replace(/[^0-9]/g,"");
   const has=(v,x)=>!x||String(v||"").toLowerCase().includes(x);
-  const checked=[...document.querySelectorAll(".fcheck:checked")].map(x=>x.value);
+  const checkedAll=[...document.querySelectorAll(".fcheck:checked")].map(x=>x.value);
+  const checked=checkedAll.filter(l=>!["WhatsApp number","Landline","Has email"].includes(l));
+  const waChecked=checkedAll.includes("WhatsApp number"), landChecked=checkedAll.includes("Landline");
+  const needWa=waChecked&&!landChecked, needLand=landChecked&&!waChecked, needEmail=checkedAll.includes("Has email");
   const rows = active().filter(r=>{
     const s0 = st(r["Business name"]);
-    if(checked.length && !checked.some(l=>filterMatch(l,s0))) return false;
+    if(checked.length && !checked.some(l=>filterMatch(l,s0,r))) return false;
+    if(needWa && !filterMatch("WhatsApp number",s0,r)) return false;
+    if(needLand && !filterMatch("Landline",s0,r)) return false;
+    if(needEmail && !filterMatch("Has email",s0,r)) return false;
     if(!has(r["City"],c)||!has(bizType(r),b)) return false;
     if(w && !webCat(r).toLowerCase().includes(w) && !has(r["Website condition"],w)) return false;
     if(q){
@@ -513,7 +532,7 @@ function render(){
   $("count").textContent = rows.length + " of " + active().length + " leads";
   $("list").innerHTML = rows.length ? rows.map(r=>{
     const i = LEADS.indexOf(r), s = st(r["Business name"]);
-    const digits = (r["Phone"]||"").replace(/[^0-9]/g,"");
+    const digits = (r["Phone"]||"").replace(/[^0-9]/g,""); const wa = waDigits(r);
     const map = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(r["Business name"] + " " + r["City"]);
     const outcomes = ["Outcome...","Replied","No reply","Interested","Not interested","Declined","Not available","Pending","Booked"];
     return '<article class="card" id="card'+i+'">'
@@ -542,7 +561,7 @@ function render(){
     + '<div class="dline"><b>Phone:</b> '+esc(r["Phone"])+(r["Email"]?' &nbsp;·&nbsp; <b>Email:</b> '+esc(r["Email"]):'')+'</div>'
     + '<div class="follow">Follow-up date: <input type="date" value="'+esc(s.followup||"")+'" onchange="setField('+i+',\'followup\',this.value)"></div>'
     + '<div class="actions">'
-    + (digits ? '<a class="act wa" target="_blank" rel="noopener" href="https://wa.me/'+digits+'">WhatsApp</a>' : '')
+    + (wa ? '<a class="act wa" target="_blank" rel="noopener" href="https://wa.me/'+wa+'">WhatsApp</a>' : (digits ? '<span class="act wa disabled" aria-disabled="true" title="Landline number — no WhatsApp">WhatsApp</span>' : ''))
     + (digits ? '<a class="act" href="tel:+'+digits+'">Call</a>' : '')
     + '<a class="act" target="_blank" rel="noopener" href="'+map+'">Map</a>'
     + '<button class="act pitch" type="button" onclick="openPitch('+i+')">Custom pitch</button>'
