@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My Website Leads Tracker</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%231e7a34'/%3E%3Ctext x='50' y='68' font-size='52' text-anchor='middle' fill='white' font-family='Georgia,serif' font-weight='bold'%3EM%3C/text%3E%3C/svg%3E">
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif; background: #0c1124; color: #e8ecef; }
+.wrap { max-width: 1080px; margin: 0 auto; padding: 26px 22px 60px; }
+h1 { font-family: "Iowan Old Style", Palatino, "Palatino Linotype", Georgia, serif; color: #ffffff; font-size: 30px; margin: 0 0 6px; }
+.subhead { color: #9aa3c7; font-size: 14px; margin: 0 0 20px; line-height: 1.5; }
+.tabs { display: flex; background: #161d38; border: 1px solid #2b3560; border-radius: 999px; padding: 4px; max-width: 420px; }
+.tabs button { flex: 1; background: transparent; color: #aab3d6; border: 0; border-radius: 999px; padding: 12px 10px; font-size: 15px; font-weight: 600; cursor: pointer; font-family: inherit; }
+.tabs button.active { background: #f59e0b; color: #1a1205; }
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); background: #161d38; border: 1px solid #2b3560; border-radius: 14px; overflow: hidden; margin-top: 22px; }
+.stat { padding: 18px 20px 16px; border-left: 1px solid #2b3560; }
+.stat:first-child { border-left: 0; }
+.stat-label { display: block; font-size: 11px; letter-spacing: .09em; text-transform: uppercase; color: #9aa3c7; margin-bottom: 8px; }
+.stat-num { display: block; font-size: 28px; font-weight: 700; color: #ffffff; line-height: 1.1; }
+.stat-cap { display: block; font-size: 13px; color: #9aa3c7; margin-top: 6px; }
+.toolbar { display: flex; gap: 12px; margin-top: 22px; flex-wrap: wrap; }
+.toolbar .grow { flex: 1 1 220px; }
+.toolbar label, .field-label { display: block; color: #ccd2ea; font-size: 13px; margin-bottom: 7px; }
+input, select, textarea { background: #161d38; border: 1px solid #2b3560; border-radius: 10px; color: #e8ecef; padding: 12px 14px; font-size: 16px; width: 100%; font-family: inherit; }
+input::placeholder, textarea::placeholder { color: #6b76a3; }
+.count-row { display: flex; align-items: center; gap: 10px; margin-top: 20px; flex-wrap: wrap; }
+.count-row .count { font-size: 15px; font-weight: 600; color: #ffffff; }
+.count-row .spacer { flex: 1; }
+button { font-family: inherit; }
+.btn-import { background: #f59e0b; color: #1a1205; border: 1px solid #f59e0b; border-radius: 999px; padding: 10px 20px; font-size: 14px; font-weight: 700; cursor: pointer; }
+.btn-csv { background: transparent; color: #fbbf24; border: 1px solid #d97706; border-radius: 999px; padding: 10px 20px; font-size: 14px; font-weight: 600; cursor: pointer; }
+.btn-ghost { background: transparent; color: #9aa3c7; border: 1px solid #2b3560; border-radius: 999px; padding: 9px 16px; font-size: 13px; cursor: pointer; }
+.btn-danger-ghost { background: transparent; color: #e88a8a; border: 1px solid #7a2e2e; border-radius: 999px; padding: 9px 16px; font-size: 13px; cursor: pointer; }
+.format-box { background: #111830; border: 1px solid #2b3560; border-radius: 12px; padding: 14px 16px; margin-top: 16px; font-size: 13px; color: #ccd2ea; line-height: 1.6; }
+.format-box b { color: #ffffff; }
+.format-box code { display: block; margin-top: 8px; background: #0c1124; border: 1px solid #2b3560; border-radius: 8px; padding: 10px 12px; font-size: 12px; color: #fbbf24; overflow-x: auto; white-space: nowrap; }
+.empty-card { background: #161d38; border: 1.5px dashed #d97706; border-radius: 14px; padding: 34px 24px; margin-top: 22px; text-align: center; color: #ccd2ea; line-height: 1.6; }
+.empty-card h2 { color: #ffffff; font-family: "Iowan Old Style", Palatino, Georgia, serif; margin: 0 0 8px; font-size: 22px; }
+.empty-card p { margin: 0 auto 18px; max-width: 520px; font-size: 14px; }
+.empty-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+main { margin-top: 18px; }
+.lead-card { background: #161d38; border: 1px solid #2b3560; border-radius: 12px; padding: 16px 18px; margin-bottom: 14px; }
+.lead-card.highlight { border-color: #fbbf24; box-shadow: 0 0 0 2px rgba(245,158,11,.40); }
+.lead-top { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
+.lead-name { color: #ffffff; font-weight: 700; font-size: 17px; font-family: "Iowan Old Style", Palatino, Georgia, serif; overflow-wrap: anywhere; }
+.pitch-badge { display: inline-block; background: #3d2c07; color: #fbbf24; border: 1px solid #d97706; border-radius: 999px; padding: 2px 9px; font-size: 11px; font-weight: 700; margin-left: 8px; vertical-align: 2px; white-space: nowrap; }
+.lead-meta { color: #9aa3c7; font-size: 13px; margin-top: 6px; line-height: 1.55; overflow-wrap: anywhere; }
+.lead-meta a { color: #93c5fd; text-decoration: none; }
+.lead-score { color: #ccd2ea; font-size: 13px; text-align: right; white-space: nowrap; }
+.lead-score b { color: #ffffff; font-size: 17px; }
+.lead-web { margin-top: 10px; font-size: 14px; color: #d6daef; line-height: 1.5; overflow-wrap: anywhere; }
+.lead-web b { color: #ffffff; }
+.lead-btns { display: flex; gap: 10px; margin-top: 14px; }
+.lead-btns button { flex: 1; background: #1f294e; color: #e8ecef; border: 1px solid #2b3560; border-radius: 999px; padding: 11px 8px; font-size: 14px; font-weight: 600; cursor: pointer; }
+.lead-btns button.on-contacted { background: #4f46e5; border-color: #4f46e5; color: #fff; }
+.lead-btns button.on-built { background: #2563eb; border-color: #2563eb; color: #fff; }
+.lead-btns button.on-booked { background: #f59e0b; border-color: #f59e0b; color: #111; }
+.lead-foot { display: flex; align-items: center; gap: 12px; margin-top: 12px; flex-wrap: wrap; }
+.outcome-select { width: auto; min-width: 150px; padding: 9px 10px; font-size: 14px; }
+.cd-wrap { display: inline-flex; align-items: center; gap: 6px; }
+.cd-label { color: #9aa3c7; font-size: 13px; white-space: nowrap; }
+.cd-date { width: auto; padding: 8px 10px; font-size: 14px; }
+.pill { display: inline-block; border-radius: 20px; padding: 2px 9px; font-size: 12px; font-weight: 600; }
+.pill.noreply { background: #3d2c07; color: #f5b04c; }
+.pill.declined { background: #4a1a1a; color: #e88a8a; }
+.pill.notavailable { background: #2e3658; color: #c3c9e2; }
+.pill.pending { background: #2e1065; color: #c4b5fd; }
+.lead-detail-toggle { color: #fbbf24; font-weight: 600; font-size: 14px; margin-top: 14px; cursor: pointer; display: inline-block; background: none; border: 0; padding: 0; }
+.lead-detail { margin-top: 12px; font-size: 14px; line-height: 1.55; color: #ccd2ea; border-top: 1px solid #2b3560; padding-top: 12px; }
+.lead-detail b { color: #ffffff; }
+.lead-detail p { margin: 0 0 12px; overflow-wrap: anywhere; }
+.detail-actions { display: flex; gap: 10px; flex-wrap: wrap; margin: 14px 0 4px; }
+.btn-pitch { background: #f59e0b; color: #1a1205; border: 0; border-radius: 999px; padding: 11px 22px; font-size: 14px; font-weight: 700; cursor: pointer; }
+.btn-del { background: transparent; color: #e88a8a; border: 1px solid #7a2e2e; border-radius: 999px; padding: 10px 18px; font-size: 14px; font-weight: 600; cursor: pointer; margin-left: auto; }
+.note-editor { margin-top: 12px; }
+.note-editor label { display: block; font-size: 13px; color: #ccd2ea; margin-bottom: 6px; }
+.note-editor textarea { min-height: 64px; }
+.btn-save { background: #f59e0b; color: #1a1205; border: 0; border-radius: 999px; padding: 10px 20px; font-size: 14px; font-weight: 700; cursor: pointer; margin-top: 10px; }
+.modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.65); z-index: 60; overflow-y: auto; padding: 20px 14px; }
+.modal.open { display: block; }
+.modal-box { background: #161d38; border: 1px solid #2b3560; max-width: 640px; margin: 30px auto; border-radius: 14px; padding: 22px; color: #d6daef; }
+.modal-box h2 { margin: 0 0 4px; color: #ffffff; font-family: "Iowan Old Style", Palatino, Georgia, serif; font-size: 21px; overflow-wrap: anywhere; }
+.modal-box .modal-sub { color: #9aa3c7; font-size: 13px; margin: 0 0 14px; line-height: 1.5; }
+.modal-box textarea { min-height: 220px; line-height: 1.55; }
+.modal-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+.modal-actions .spacer { flex: 1; }
+.cal-head { display: flex; align-items: center; gap: 10px; margin-top: 22px; flex-wrap: wrap; }
+.cal-head h2 { color: #ffffff; font-family: "Iowan Old Style", Palatino, Georgia, serif; margin: 0; font-size: 21px; flex: 1; }
+.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-top: 14px; }
+.cal-dow { color: #9aa3c7; font-size: 11px; letter-spacing: .07em; text-transform: uppercase; text-align: center; padding: 4px 0; }
+.cal-day { background: #161d38; border: 1px solid #2b3560; border-radius: 10px; min-height: 74px; padding: 7px; cursor: pointer; color: #ccd2ea; font-size: 13px; text-align: left; font-family: inherit; }
+.cal-day.other { opacity: .35; }
+.cal-day.today { border-color: #fbbf24; }
+.cal-day.selected { background: #1f294e; border-color: #ffffff; }
+.cal-day .dnum { font-weight: 700; color: #ffffff; }
+.cal-chip { display: block; margin-top: 4px; font-size: 11px; line-height: 1.35; border-radius: 6px; padding: 2px 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cal-chip.contact { background: #26215c; color: #a5b4fc; }
+.cal-chip.followup { background: #3d2c07; color: #f5b04c; }
+.cal-more { display: block; margin-top: 3px; font-size: 11px; color: #9aa3c7; }
+.cal-panel { background: #161d38; border: 1px solid #2b3560; border-radius: 12px; padding: 18px; margin-top: 16px; }
+.cal-panel h3 { margin: 0 0 10px; color: #ffffff; font-size: 16px; }
+.cal-entry { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-top: 1px solid #2b3560; flex-wrap: wrap; }
+.cal-entry:first-of-type { border-top: 0; }
+.cal-entry .who { color: #ffffff; font-weight: 600; cursor: pointer; background: none; border: 0; padding: 0; font-size: 14px; text-align: left; }
+.cal-entry .who:hover { color: #fbbf24; }
+.tag { font-size: 11px; font-weight: 700; border-radius: 999px; padding: 2px 9px; white-space: nowrap; }
+.tag.contact { background: #26215c; color: #a5b4fc; }
+.tag.followup { background: #3d2c07; color: #f5b04c; }
+.toast { position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%) translateY(20px); background: #ffffff; color: #111111; border-radius: 999px; padding: 12px 22px; font-size: 14px; font-weight: 600; opacity: 0; pointer-events: none; transition: all .25s ease; z-index: 100; max-width: calc(100vw - 32px); text-align: center; box-shadow: 0 8px 28px rgba(0,0,0,.5); }
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+.drop-overlay { display: none; position: fixed; inset: 0; background: rgba(16,21,17,.88); z-index: 90; align-items: center; justify-content: center; padding: 24px; }
+.drop-overlay.show { display: flex; }
+.drop-inner { border: 2px dashed #fbbf24; border-radius: 18px; padding: 48px 36px; color: #ffffff; font-size: 19px; font-weight: 700; text-align: center; }
+.foot-note { color: #9aa3c7; font-size: 13px; line-height: 1.6; margin-top: 28px; }
+.hidden { display: none !important; }
+@media (max-width: 720px) {
+  .wrap { padding: 20px 14px 50px; }
+  h1 { font-size: 25px; }
+  .stats { grid-template-columns: repeat(2, 1fr); }
+  .stat { border-top: 1px solid #2b3560; padding: 14px 16px 12px; }
+  .stat:nth-child(-n+2) { border-top: 0; }
+  .stat:nth-child(3) { border-left: 0; }
+  .lead-btns { gap: 7px; }
+  .lead-btns button { font-size: 13px; padding: 11px 4px; }
+  .cal-day { min-height: 56px; padding: 5px; font-size: 12px; }
+  .cal-chip { display: none; }
+  .cal-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin: 4px 2px 0 0; }
+  .cal-dot.contact { background: #818cf8; }
+  .cal-dot.followup { background: #f5b04c; }
+  .btn-del { margin-left: 0; }
+}
+@media (min-width: 721px) { .cal-dot { display: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>My Website Leads Tracker</h1>
+  <p class="subhead">Your own leads, your own tracker. Import a CSV to get started — everything you mark, note and pitch is saved in this browser.</p>
+
+  <div class="tabs" role="tablist">
+    <button id="tabLeads" class="active" onclick="showTab('leads')">Leads</button>
+    <button id="tabCalendar" onclick="showTab('calendar')">Calendar</button>
+  </div>
+
+  <section id="viewLeads">
+    <div class="stats">
+      <div class="stat"><span class="stat-label">Total leads</span><span class="stat-num" id="stTotal">0</span><span class="stat-cap">in your tracker</span></div>
+      <div class="stat"><span class="stat-label">Contacted</span><span class="stat-num" id="stContacted">0</span><span class="stat-cap">reached out to</span></div>
+      <div class="stat"><span class="stat-label">Site built</span><span class="stat-num" id="stBuilt">0</span><span class="stat-cap">demo or site ready</span></div>
+      <div class="stat"><span class="stat-label">Booked</span><span class="stat-num" id="stBooked">0</span><span class="stat-cap">won the job</span></div>
+    </div>
+
+    <div class="toolbar">
+      <div class="grow">
+        <label for="searchInput">Search</label>
+        <input id="searchInput" type="search" placeholder="Business, city, industry, phone…" oninput="renderLeads()">
+      </div>
+      <div>
+        <label for="filterSelect">Filter</label>
+        <select id="filterSelect" onchange="renderLeads()">
+          <option value="all">All leads</option>
+          <option value="notcontacted">Not contacted yet</option>
+          <option value="contacted">Contacted</option>
+          <option value="built">Site built</option>
+          <option value="booked">Booked</option>
+          <option value="noreply">Outcome: No reply</option>
+          <option value="declined">Outcome: Declined</option>
+          <option value="notavailable">Outcome: Not available</option>
+          <option value="pending">Outcome: Pending</option>
+          <option value="haspitch">Has custom pitch</option>
+        </select>
+      </div>
+      <div>
+        <label for="sortSelect">Sort</label>
+        <select id="sortSelect" onchange="renderLeads()">
+          <option value="score-desc">Score: high to low</option>
+          <option value="score-asc">Score: low to high</option>
+          <option value="name">Name A–Z</option>
+          <option value="city">City A–Z</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="count-row">
+      <span class="count" id="countLabel">0 leads</span>
+      <span class="spacer"></span>
+      <button class="btn-import" onclick="document.getElementById('csvFile').click()">Import CSV</button>
+      <button class="btn-csv" onclick="downloadSample()">Download sample CSV</button>
+      <button class="btn-csv" onclick="exportCsv()">Export CSV</button>
+      <button class="btn-danger-ghost" onclick="clearAll()">Clear all data</button>
+      <input id="csvFile" type="file" accept=".csv,text/csv" class="hidden">
+    </div>
+
+    <div class="format-box">
+      <b>CSV format</b> — one lead per row, with this header row (you can also drag &amp; drop a CSV file anywhere on this page):
+      <code>Business name, Industry, City, Website condition, Social presence, Phone, Email, Problem spotted, Recommended solution, Score, Best contact, Custom pitch</code>
+    </div>
+
+    <div id="emptyState" class="empty-card hidden">
+      <h2>No leads yet</h2>
+      <p>Your tracker starts empty. Import a CSV file with your leads to begin — or download the sample CSV to see the exact format first.</p>
+      <div class="empty-actions">
+        <button class="btn-import" onclick="document.getElementById('csvFile').click()">Import your CSV</button>
+        <button class="btn-csv" onclick="downloadSample()">Download sample CSV</button>
+      </div>
+    </div>
+
+    <main id="leadList"></main>
+    <div id="noResults" class="empty-card hidden">
+      <h2>Nothing matches</h2>
+      <p>No leads match your search and filter. Try clearing the search or choosing a different filter.</p>
+    </div>
+  </section>
+
+  <section id="viewCalendar" class="hidden">
+    <div class="cal-head">
+      <h2 id="calTitle">Calendar</h2>
+      <button class="btn-ghost" onclick="moveMonth(-1)">← Prev</button>
+      <button class="btn-ghost" onclick="goToday()">Today</button>
+      <button class="btn-ghost" onclick="moveMonth(1)">Next →</button>
+    </div>
+    <p class="subhead" style="margin-top:8px">Indigo = contacted on that day. Amber = follow-up due. Tap a day to see the companies, then tap a name to jump to that lead.</p>
+    <div class="cal-grid" id="calGrid"></div>
+    <div class="cal-panel" id="calPanel"></div>
+  </section>
+
+  <p class="foot-note">Everything is saved in this browser only (local storage) — no account, no server. Export a CSV any time to back up your leads. Clearing browser data will clear this tracker, so export before you switch devices.</p>
+</div>
+
+<div class="modal" id="pitchModal" role="dialog" aria-modal="true" aria-labelledby="pitchTitle">
+  <div class="modal-box">
+    <h2 id="pitchTitle">Custom pitch</h2>
+    <p class="modal-sub" id="pitchSub"></p>
+    <textarea id="pitchText" placeholder="Write your pitch for this business…"></textarea>
+    <div class="modal-actions">
+      <button class="btn-pitch" onclick="savePitch()">Save pitch</button>
+      <button class="btn-csv" onclick="copyPitch()">Copy pitch</button>
+      <span class="spacer"></span>
+      <button class="btn-ghost" onclick="closePitch()">Close</button>
+    </div>
+  </div>
+</div>
+
+<div class="drop-overlay" id="dropOverlay"><div class="drop-inner">Drop your CSV file to import leads</div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+'use strict';
+var STORAGE_KEY = 'my-website-leads-tracker-v1';
+var COLUMNS = ['Business name','Industry','City','Website condition','Social presence','Phone','Email','Problem spotted','Recommended solution','Score','Best contact','Custom pitch'];
+var SAMPLE_CSV = COLUMNS.join(',') + '\n' +
+  'Bra Bello Architectural and 3D Designs (Bello Homes Productions),Construction & engineering,Accra (office Ashongman Estates; sites also Takoradi),No website found — all enquiries handled in Facebook comments/WhatsApp,"Facebook page 120K followers; posts Feb 2025–Oct 2026, up to 5.6K likes / 450 comments, mostly prospects asking prices",0246953376 (phone/WhatsApp),,"Huge proven demand (120K followers, hundreds of price enquiries) with nowhere to send buyers: no portfolio page, no price/plan catalogue, no quote form — every lead is a manual WhatsApp chat ⚠ FLAG: its CGI renders sometimes include luxury cars as staging and commenters debate its GHS 1.2–1.3M build estimates — marketing renders, not a scam signal.","Portfolio site with 3D-design gallery, plan catalogue with prices, quote/budget calculator, WhatsApp click-to-chat",9.5,WhatsApp 0246953376,\n' +
+  'Peekay Construction and Art Works Ltd,Construction & interior finishing,Ejisu-Kumasi,No website (Facebook/Instagram only),"Facebook 620 followers, posts Oct–Nov 2026",0542130868,peekayconstruction214@gmail.com,"Registered Ltd doing good finished work (POP ceilings, furniture, painting) but all sales run through scattered social carousels, no portfolio, prices or quote flow","Portfolio-led site with photo galleries, services list, ""Request a quote"" form + WhatsApp",9.3,WhatsApp / call 0542130868,\n' +
+  'St John\'s Hospital & Fertility Centre,Private hospital / beauty centre,Accra (Tantra Hill),Dead — both listed domains fail: stjohnshospitalgh.com HTTP 404; stjohnsgh.com does not resolve,"Instagram @stjohnshospiandfert 12K followers, posts 1 Sep, 13 Oct, 2 Nov 2026",050 125 8518 / 050 782 1000,stjohnsghana@gmail.com,"12K-follower hospital with IVF, 24-hour ambulance, gynae, paediatrics, dental, ENT, physio has no website — patients must DM or call to learn services, doctors or prices","Full hospital site: services & fertility/IVF pages, doctor profiles, price/consultation guide, online booking + WhatsApp, ambulance page, SEO for ""fertility hospital Accra""",9.3,WhatsApp/call 050 125 8518,\n' +
+  'emPLE Life Insurance Ghana Ltd (formerly Metropolitan Life Insurance Ghana),Insurance,Accra (North Ridge),Broken — emple.com.gh returns HTTP 500 (confirmed twice 22 Nov); emplegh.com does not resolve,"Facebook @emplegh 22K followers (verified); posts Jul–Sep 2026 incl. nationwide Agency Manager recruitment (Accra, Tema, Koforidua, Sunyani, Takoradi, Tamale, Kumasi, Ho, Cape Coast)",0302 633933,info@emplegh.com,"Large multinational life insurer (funeral, cash plan, school finance, goal plans) actively recruiting and posting, yet its advertised website serves a server error — every campaign click fails ⚠ FLAG: Facebook commenters allege theft/dubious activity at its Ho branch and question its absence from the NIC list (the company replies it transitioned from Metropolitan Life) — verify current NIC licence status before any demo.","Rebuild/repair emple.com.gh: product pages, quote/buy flow, agent recruitment portal, claims + branch finder",9.3,Phone 0302 633933,\n' +
+  'Maximo Properties Ghana,Real estate,"Accra (Spintex Rd, nr Community 18 Jct)",No website — none found; GhanaYello lists phones only,"Facebook ~7K, posts through Sep 2026; Instagram @maximopropertyservicesghana 83",+233 24 922 4427 / +233 26 624 0390,,"19-year agency selling $150K–$2.5M houses/land with zero web presence — listings live only as FB/IG reels; buyers can\'t browse, filter or book viewings","Full listings site: searchable catalogue with prices/photos, WhatsApp viewing-booking, land-title trust section",9.2,Call/WhatsApp 0249224427,\n';
+var OUTCOMES = { noreply: 'No reply', declined: 'Declined', notavailable: 'Not available', pending: 'Pending' };
+
+var leads = loadLeads();
+var openDetails = {};
+var pitchLeadId = null;
+var calCursor = null;
+var calSelected = '';
+
+function loadLeads() {
+  try {
+    var raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return [];
+    var data = JSON.parse(raw);
+    return Array.isArray(data) ? data : [];
+  } catch (e) { return []; }
+}
+function saveLeads() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(leads)); }
+  catch (e) { toast('Could not save — browser storage is full or blocked.'); }
+}
+function uid() { return 'l' + Date.now().toString(36) + Math.random().toString(36).slice(2, 9); }
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+  });
+}
+var toastTimer = null;
+function toast(msg) {
+  var t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function () { t.classList.remove('show'); }, 3400);
+}
+function byId(id) { for (var i = 0; i < leads.length; i++) if (leads[i].id === id) return leads[i]; return null; }
+
+/* ---------- CSV parsing / writing ---------- */
+function parseCsv(text) {
+  var rows = [], row = [], field = '', inQuotes = false, i, c;
+  text = text.replace(/^\uFEFF/, '');
+  for (i = 0; i < text.length; i++) {
+    c = text[i];
+    if (inQuotes) {
+      if (c === '"') {
+        if (text[i + 1] === '"') { field += '"'; i++; }
+        else inQuotes = false;
+      } else field += c;
+    } else if (c === '"') {
+      inQuotes = true;
+    } else if (c === ',') {
+      row.push(field); field = '';
+    } else if (c === '\n' || c === '\r') {
+      if (c === '\r' && text[i + 1] === '\n') i++;
+      row.push(field); field = '';
+      rows.push(row); row = [];
+    } else field += c;
+  }
+  if (field !== '' || row.length) { row.push(field); rows.push(row); }
+  return rows.filter(function (r) { return r.some(function (v) { return String(v).trim() !== ''; }); });
+}
+function csvCell(v) {
+  v = String(v == null ? '' : v);
+  return /[",\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
+}
+function downloadFile(name, content) {
+  var blob = new Blob([content], { type: 'text/csv;charset=utf-8' });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href = url; a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+}
+function downloadSample() { downloadFile('sample-leads.csv', SAMPLE_CSV); toast('Sample CSV downloaded.'); }
+function exportCsv() {
+  if (!leads.length) { toast('No leads to export yet.'); return; }
+  var lines = [COLUMNS.join(',')];
+  leads.forEach(function (l) {
+    lines.push([l.name, l.industry, l.city, l.websiteCondition, l.social, l.phone, l.email, l.problem, l.solution, l.score, l.bestContact, l.pitch].map(csvCell).join(','));
+  });
+  downloadFile('my-website-leads.csv', lines.join('\n') + '\n');
+  toast('Exported ' + leads.length + ' lead' + (leads.length === 1 ? '' : 's') + ' as CSV.');
+}
+
+function importCsvText(text) {
+  var rows = parseCsv(text);
+  if (!rows.length) { toast('That file looks empty.'); return; }
+  var header = rows[0].map(function (h) { return String(h).trim().toLowerCase(); });
+  var idx = {};
+  var keys = { name: 'business name', industry: 'industry', city: 'city', websiteCondition: 'website condition', social: 'social presence', phone: 'phone', email: 'email', problem: 'problem spotted', solution: 'recommended solution', score: 'score', bestContact: 'best contact', pitch: 'custom pitch' };
+  Object.keys(keys).forEach(function (k) { idx[k] = header.indexOf(keys[k]); });
+  var startRow = 1;
+  if (idx.name === -1) {
+    // No recognisable header — assume the standard column order, every row is data.
+    COLUMNS.forEach(function (_, i) { idx[Object.keys(keys)[i]] = i; });
+    startRow = 0;
+  }
+  function cell(row, k) { var i = idx[k]; return i >= 0 && row[i] != null ? String(row[i]).trim() : ''; }
+  var seen = {};
+  leads.forEach(function (l) { seen[dedupeKey(l.name, l.phone)] = true; });
+  var added = 0, skipped = 0;
+  for (var r = startRow; r < rows.length; r++) {
+    var row = rows[r];
+    var name = cell(row, 'name');
+    if (!name) { skipped++; continue; }
+    var phone = cell(row, 'phone');
+    var key = dedupeKey(name, phone);
+    if (seen[key]) { skipped++; continue; }
+    seen[key] = true;
+    var score = parseFloat(cell(row, 'score'));
+    leads.push({
+      id: uid(), name: name, industry: cell(row, 'industry'), city: cell(row, 'city'),
+      websiteCondition: cell(row, 'websiteCondition'), social: cell(row, 'social'),
+      phone: phone, email: cell(row, 'email'), problem: cell(row, 'problem'),
+      solution: cell(row, 'solution'), score: isNaN(score) ? '' : score,
+      bestContact: cell(row, 'bestContact'),
+      contacted: false, built: false, booked: false, outcome: '',
+      notes: '', contactDate: '', followUpDate: '', pitch: cell(row, 'pitch')
+    });
+    added++;
+  }
+  saveLeads(); renderAll();
+  toast('Imported ' + added + ' lead' + (added === 1 ? '' : 's') + (skipped ? ' — skipped ' + skipped + ' duplicate/blank row' + (skipped === 1 ? '' : 's') + '.' : '.'));
+}
+function dedupeKey(name, phone) {
+  return String(name).trim().toLowerCase() + '|' + String(phone).replace(/\D/g, '');
+}
+function handleFile(file) {
+  if (!file) return;
+  var reader = new FileReader();
+  reader.onload = function () { importCsvText(String(reader.result || '')); };
+  reader.onerror = function () { toast('Could not read that file.'); };
+  reader.readAsText(file);
+}
+document.getElementById('csvFile').addEventListener('change', function (e) {
+  handleFile(e.target.files[0]);
+  e.target.value = '';
+});
+var dragDepth = 0;
+window.addEventListener('dragenter', function (e) { e.preventDefault(); dragDepth++; document.getElementById('dropOverlay').classList.add('show'); });
+window.addEventListener('dragleave', function (e) { e.preventDefault(); dragDepth--; if (dragDepth <= 0) { dragDepth = 0; document.getElementById('dropOverlay').classList.remove('show'); } });
+window.addEventListener('dragover', function (e) { e.preventDefault(); });
+window.addEventListener('drop', function (e) {
+  e.preventDefault(); dragDepth = 0;
+  document.getElementById('dropOverlay').classList.remove('show');
+  if (e.dataTransfer && e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
+});
+
+/* ---------- Tabs ---------- */
+function showTab(tab) {
+  document.getElementById('viewLeads').classList.toggle('hidden', tab !== 'leads');
+  document.getElementById('viewCalendar').classList.toggle('hidden', tab !== 'calendar');
+  document.getElementById('tabLeads').classList.toggle('active', tab === 'leads');
+  document.getElementById('tabCalendar').classList.toggle('active', tab === 'calendar');
+  if (tab === 'calendar') renderCalendar();
+}
+
+/* ---------- Leads list ---------- */
+function visibleLeads() {
+  var q = document.getElementById('searchInput').value.trim().toLowerCase();
+  var f = document.getElementById('filterSelect').value;
+  var sort = document.getElementById('sortSelect').value;
+  var out = leads.filter(function (l) {
+    if (f === 'notcontacted' && l.contacted) return false;
+    if (f === 'contacted' && !l.contacted) return false;
+    if (f === 'built' && !l.built) return false;
+    if (f === 'booked' && !l.booked) return false;
+    if (OUTCOMES[f] && l.outcome !== f) return false;
+    if (f === 'haspitch' && !l.pitch) return false;
+    if (q) {
+      var hay = [l.name, l.industry, l.city, l.phone, l.email, l.bestContact, l.websiteCondition].join(' ').toLowerCase();
+      if (hay.indexOf(q) === -1) return false;
+    }
+    return true;
+  });
+  out.sort(function (a, b) {
+    if (sort === 'name') return a.name.localeCompare(b.name);
+    if (sort === 'city') return (a.city || '').localeCompare(b.city || '') || a.name.localeCompare(b.name);
+    var sa = a.score === '' ? -1 : a.score, sb = b.score === '' ? -1 : b.score;
+    return sort === 'score-asc' ? sa - sb : sb - sa;
+  });
+  return out;
+}
+function scoreText(l) { return l.score === '' || l.score == null ? '—' : (Math.round(l.score * 10) / 10) + '/10'; }
+
+function leadCard(l) {
+  var meta = [];
+  if (l.industry) meta.push(esc(l.industry));
+  if (l.city) meta.push(esc(l.city));
+  if (l.phone) meta.push(esc(l.phone));
+  if (l.email) meta.push('<a href="mailto:' + esc(l.email) + '">' + esc(l.email) + '</a>');
+  if (l.bestContact) meta.push('Best contact: ' + esc(l.bestContact));
+  var outcomeOptions = '<option value="">Outcome…</option>' + Object.keys(OUTCOMES).map(function (k) {
+    return '<option value="' + k + '"' + (l.outcome === k ? ' selected' : '') + '>' + OUTCOMES[k] + '</option>';
+  }).join('');
+  var detail = '';
+  if (openDetails[l.id]) {
+    detail = '<div class="lead-detail">' +
+      (l.social ? '<p><b>Social presence:</b> ' + esc(l.social) + '</p>' : '') +
+      (l.problem ? '<p><b>Problem spotted:</b> ' + esc(l.problem) + '</p>' : '') +
+      (l.solution ? '<p><b>Recommended solution:</b> ' + esc(l.solution) + '</p>' : '') +
+      '<div class="detail-actions">' +
+        '<button class="btn-pitch" onclick="openPitch(\'' + l.id + '\')">Custom pitch</button>' +
+        '<button class="btn-del" onclick="deleteLead(\'' + l.id + '\')">Delete lead</button>' +
+      '</div>' +
+      '<div class="note-editor"><label for="note-' + l.id + '">Notes</label>' +
+      '<textarea id="note-' + l.id + '" placeholder="What did they say? What happens next?">' + esc(l.notes) + '</textarea>' +
+      '<button class="btn-save" onclick="saveNotes(\'' + l.id + '\')">Save notes</button></div>' +
+    '</div>';
+  }
+  return '<article class="lead-card" id="card-' + l.id + '">' +
+    '<div class="lead-top"><div>' +
+      '<span class="lead-name">' + esc(l.name) + '</span>' +
+      (l.pitch ? '<span class="pitch-badge">Pitch saved</span>' : '') +
+      (l.outcome ? ' <span class="pill ' + l.outcome + '">' + OUTCOMES[l.outcome] + '</span>' : '') +
+      '<div class="lead-meta">' + meta.join(' · ') + '</div>' +
+    '</div><div class="lead-score">Score<br><b>' + scoreText(l) + '</b></div></div>' +
+    (l.websiteCondition ? '<div class="lead-web"><b>Website:</b> ' + esc(l.websiteCondition) + '</div>' : '') +
+    '<div class="lead-btns">' +
+      '<button class="' + (l.contacted ? 'on-contacted' : '') + '" onclick="toggleStage(\'' + l.id + '\',\'contacted\')">Contacted</button>' +
+      '<button class="' + (l.built ? 'on-built' : '') + '" onclick="toggleStage(\'' + l.id + '\',\'built\')">Site built</button>' +
+      '<button class="' + (l.booked ? 'on-booked' : '') + '" onclick="toggleStage(\'' + l.id + '\',\'booked\')">Booked</button>' +
+    '</div>' +
+    '<div class="lead-foot">' +
+      '<select class="outcome-select" aria-label="Outcome" onchange="setOutcome(\'' + l.id + '\', this.value)">' + outcomeOptions + '</select>' +
+      '<span class="cd-wrap"><span class="cd-label">Contacted on</span><input class="cd-date" type="date" value="' + esc(l.contactDate) + '" onchange="setDate(\'' + l.id + '\',\'contactDate\',this.value)"></span>' +
+      '<span class="cd-wrap"><span class="cd-label">Follow up</span><input class="cd-date" type="date" value="' + esc(l.followUpDate) + '" onchange="setDate(\'' + l.id + '\',\'followUpDate\',this.value)"></span>' +
+    '</div>' +
+    '<button class="lead-detail-toggle" onclick="toggleDetails(\'' + l.id + '\')">' + (openDetails[l.id] ? 'Hide details ▴' : 'Details ▾') + '</button>' +
+    detail +
+  '</article>';
+}
+
+function renderLeads() {
+  document.getElementById('stTotal').textContent = leads.length;
+  document.getElementById('stContacted').textContent = leads.filter(function (l) { return l.contacted; }).length;
+  document.getElementById('stBuilt').textContent = leads.filter(function (l) { return l.built; }).length;
+  document.getElementById('stBooked').textContent = leads.filter(function (l) { return l.booked; }).length;
+  var vis = visibleLeads();
+  document.getElementById('countLabel').textContent = vis.length + ' of ' + leads.length + ' lead' + (leads.length === 1 ? '' : 's');
+  document.getElementById('emptyState').classList.toggle('hidden', leads.length > 0);
+  document.getElementById('noResults').classList.toggle('hidden', !(leads.length > 0 && vis.length === 0));
+  document.getElementById('leadList').innerHTML = vis.map(leadCard).join('');
+}
+function renderAll() { renderLeads(); renderCalendar(); }
+
+function toggleStage(id, stage) {
+  var l = byId(id); if (!l) return;
+  l[stage] = !l[stage];
+  if (stage === 'contacted' && l.contacted && !l.contactDate) l.contactDate = isoDate(new Date());
+  saveLeads(); renderAll();
+}
+function setOutcome(id, value) {
+  var l = byId(id); if (!l) return;
+  l.outcome = value;
+  saveLeads(); renderLeads();
+}
+function setDate(id, field, value) {
+  var l = byId(id); if (!l) return;
+  l[field] = value;
+  saveLeads(); renderCalendar();
+}
+function toggleDetails(id) {
+  openDetails[id] = !openDetails[id];
+  renderLeads();
+}
+function saveNotes(id) {
+  var l = byId(id); if (!l) return;
+  l.notes = document.getElementById('note-' + id).value;
+  saveLeads(); toast('Notes saved for ' + l.name + '.');
+}
+function deleteLead(id) {
+  var l = byId(id); if (!l) return;
+  if (!confirm('Delete "' + l.name + '" from your tracker? This cannot be undone.')) return;
+  leads = leads.filter(function (x) { return x.id !== id; });
+  delete openDetails[id];
+  saveLeads(); renderAll();
+  toast('Lead deleted.');
+}
+function clearAll() {
+  if (!leads.length) { toast('Your tracker is already empty.'); return; }
+  if (!confirm('Clear ALL data? Every lead, mark, note and pitch in this tracker will be deleted. Export a CSV first if you want a backup.')) return;
+  leads = []; openDetails = {};
+  saveLeads(); renderAll();
+  toast('All data cleared. Your tracker is empty.');
+}
+</script>
+
+<script>
+'use strict';
+/* ---------- Custom pitch ---------- */
+function starterPitch(l) {
+  var lines = [];
+  lines.push('Hello ' + l.name + ' team,');
+  lines.push('');
+  lines.push('I help businesses' + (l.city ? ' in ' + l.city : '') + ' get more customers with a proper website.');
+  if (l.problem) { lines.push(''); lines.push('I noticed: ' + l.problem); }
+  if (l.solution) { lines.push(''); lines.push('What I would build for you: ' + l.solution); }
+  lines.push('');
+  lines.push('I can build it first and show you the finished website before you decide anything. Would you like to see it?');
+  return lines.join('\n');
+}
+function openPitch(id) {
+  var l = byId(id); if (!l) return;
+  pitchLeadId = id;
+  document.getElementById('pitchTitle').textContent = 'Custom pitch — ' + l.name;
+  document.getElementById('pitchSub').textContent = l.pitch
+    ? 'Your saved pitch for this business. Edit it any time, then Save.'
+    : 'A starter pitch built from this lead\'s details. Make it yours, then Save.';
+  document.getElementById('pitchText').value = l.pitch || starterPitch(l);
+  document.getElementById('pitchModal').classList.add('open');
+  document.getElementById('pitchText').focus();
+}
+function closePitch() {
+  document.getElementById('pitchModal').classList.remove('open');
+  pitchLeadId = null;
+}
+function savePitch() {
+  var l = byId(pitchLeadId); if (!l) return;
+  l.pitch = document.getElementById('pitchText').value;
+  saveLeads(); renderLeads();
+  toast(l.pitch.trim() ? 'Pitch saved for ' + l.name + '.' : 'Pitch cleared for ' + l.name + '.');
+  closePitch();
+}
+function copyPitch() {
+  var ta = document.getElementById('pitchText');
+  function done() { toast('Pitch copied — paste it anywhere.'); }
+  function fallback() {
+    ta.focus(); ta.select();
+    try {
+      if (document.execCommand('copy')) done();
+      else toast('Copy blocked by the browser — the text is selected, press Ctrl+C.');
+    } catch (e) { toast('Copy blocked by the browser — the text is selected, press Ctrl+C.'); }
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(ta.value).then(done, fallback);
+  } else fallback();
+}
+document.getElementById('pitchModal').addEventListener('click', function (e) {
+  if (e.target === this) closePitch();
+});
+document.addEventListener('keydown', function (e) {
+  if (e.key === 'Escape') closePitch();
+});
+
+/* ---------- Calendar ---------- */
+function startOfMonth(d) { return new Date(d.getFullYear(), d.getMonth(), 1); }
+function isoDate(d) {
+  var m = String(d.getMonth() + 1).padStart(2, '0');
+  var day = String(d.getDate()).padStart(2, '0');
+  return d.getFullYear() + '-' + m + '-' + day;
+}
+function prettyDate(iso) {
+  var p = iso.split('-');
+  var d = new Date(+p[0], +p[1] - 1, +p[2]);
+  return d.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+}
+function moveMonth(n) {
+  calCursor = new Date(calCursor.getFullYear(), calCursor.getMonth() + n, 1);
+  renderCalendar();
+}
+function goToday() {
+  calCursor = startOfMonth(new Date());
+  calSelected = isoDate(new Date());
+  renderCalendar();
+}
+function entriesOn(iso) {
+  var out = [];
+  leads.forEach(function (l) {
+    if (l.contactDate === iso) out.push({ lead: l, kind: 'contact', label: 'Contacted' });
+    if (l.followUpDate === iso) out.push({ lead: l, kind: 'followup', label: 'Follow up' });
+  });
+  return out;
+}
+function renderCalendar() {
+  var title = calCursor.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+  document.getElementById('calTitle').textContent = title;
+  var first = startOfMonth(calCursor);
+  var start = new Date(first);
+  start.setDate(first.getDate() - ((first.getDay() + 6) % 7)); // Monday start
+  var todayIso = isoDate(new Date());
+  var html = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(function (d) {
+    return '<div class="cal-dow">' + d + '</div>';
+  }).join('');
+  for (var i = 0; i < 42; i++) {
+    var d = new Date(start);
+    d.setDate(start.getDate() + i);
+    var iso = isoDate(d);
+    var entries = entriesOn(iso);
+    var chips = entries.slice(0, 2).map(function (e) {
+      return '<span class="cal-chip ' + e.kind + '">' + esc(e.lead.name) + '</span>';
+    }).join('');
+    if (entries.length > 2) chips += '<span class="cal-more">+' + (entries.length - 2) + ' more</span>';
+    var dots = entries.slice(0, 4).map(function (e) {
+      return '<span class="cal-dot ' + e.kind + '"></span>';
+    }).join('');
+    html += '<button class="cal-day' + (d.getMonth() !== calCursor.getMonth() ? ' other' : '') +
+      (iso === todayIso ? ' today' : '') + (iso === calSelected ? ' selected' : '') +
+      '" onclick="selectDay(\'' + iso + '\')"><span class="dnum">' + d.getDate() + '</span>' + chips + dots + '</button>';
+  }
+  document.getElementById('calGrid').innerHTML = html;
+  renderCalPanel();
+}
+function selectDay(iso) {
+  calSelected = iso;
+  renderCalendar();
+}
+function renderCalPanel() {
+  var entries = entriesOn(calSelected);
+  var panel = document.getElementById('calPanel');
+  if (!entries.length) {
+    panel.innerHTML = '<h3>' + prettyDate(calSelected) + '</h3><p style="color:#9aa3c7;font-size:14px;margin:0">Nothing on this day. Contact dates and follow-ups you set on leads will show here.</p>';
+    return;
+  }
+  panel.innerHTML = '<h3>' + prettyDate(calSelected) + ' — ' + entries.length + ' compan' + (entries.length === 1 ? 'y' : 'ies') + '</h3>' +
+    entries.map(function (e) {
+      return '<div class="cal-entry"><span class="tag ' + e.kind + '">' + e.label + '</span>' +
+        '<button class="who" onclick="jumpToLead(\'' + e.lead.id + '\')">' + esc(e.lead.name) + '</button>' +
+        '<span style="color:#9aa3c7;font-size:13px">' + esc([e.lead.industry, e.lead.city].filter(Boolean).join(' · ')) + '</span></div>';
+    }).join('');
+}
+function jumpToLead(id) {
+  document.getElementById('searchInput').value = '';
+  document.getElementById('filterSelect').value = 'all';
+  openDetails[id] = true;
+  showTab('leads');
+  renderLeads();
+  var card = document.getElementById('card-' + id);
+  if (card) {
+    card.classList.add('highlight');
+    card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    setTimeout(function () { card.classList.remove('highlight'); }, 2600);
+  }
+}
+
+calCursor = startOfMonth(new Date());
+calSelected = isoDate(new Date());
+renderAll();
+</script>
+</body>
+</html>
